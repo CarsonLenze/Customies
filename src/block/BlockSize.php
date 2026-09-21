@@ -37,16 +37,15 @@ final class BlockSize {
 		return [
 			CompoundTag::create()
 				->setByte("enabled", $this->collisionBoxEnabled ? 1 : 0)
-				->setTag("origin", new ListTag([
-					new FloatTag($this->collisionBoxOrigin?->getX() ?? -8),
-					new FloatTag($this->collisionBoxOrigin?->getY() ?? 0),
-					new FloatTag($this->collisionBoxOrigin?->getZ() ?? -8)
-				]))
-				->setTag("size", new ListTag([
-					new FloatTag($this->collisionBoxSize?->getX() ?? 16),
-					new FloatTag($this->collisionBoxSize?->getY() ?? 16),
-					new FloatTag($this->collisionBoxSize?->getZ() ?? 16)
-				])),
+                ->setTag("boxes", new ListTag([
+                  CompoundTag::create()
+                    ->setFloat("minX", $this->collisionBoxOrigin?->getX() ?? 0.0)
+                    ->setFloat("minY", $this->collisionBoxOrigin?->getY() ?? 0.0)
+                    ->setFloat("minZ", $this->collisionBoxOrigin?->getZ() ?? 0.0)
+                    ->setFloat("maxX", $this->collisionBoxSize?->getX() ?? 16.0)
+                    ->setFloat("maxY", $this->collisionBoxSize?->getY() ?? 16.0)
+                    ->setFloat("maxZ", $this->collisionBoxSize?->getZ() ?? 16.0)
+                ])),
 			CompoundTag::create()
 				->setByte("enabled", $this->selectionBoxEnabled ? 1 : 0)
 				->setTag("origin", new ListTag([

@@ -15,7 +15,14 @@ use pocketmine\network\mcpe\protocol\StartGamePacket;
 use pocketmine\network\mcpe\protocol\types\BlockPaletteEntry;
 use pocketmine\network\mcpe\protocol\types\Experiments;
 use pocketmine\network\mcpe\protocol\types\ItemTypeEntry;
+use pocketmine\network\mcpe\cache\StaticPacketCache;
+
 use function method_exists;
+use function array_merge;
+use function count;
+use function hash;
+use function strcmp;
+use function usort;
 
 final class CustomiesListener implements Listener {
 
@@ -63,7 +70,18 @@ final class CustomiesListener implements Listener {
 					break;//expect there is only one recipient
 				}
 				$packet->levelSettings->experiments = $this->experiments;
-				$packet->blockPalette = $this->cachedBlockPalette[$protocolId] ??= CustomiesBlockFactory::getInstance()->getBlockPaletteEntries($protocolId);
+                if(count($this->cachedBlockPalette) === 0){
+                  $dataDrivenBlocks = StaticPacketCache::getInstance()->getBlockPaletteEntries();
+                  $customPalettes = CustomiesBlockFactory::getInstance()->getBlockPaletteEntries($protocolId);
+                  $merged = array_merge($dataDrivenBlocks, $customPalettes);
+                  // 1.20.60 added a new "block_id" field which depends on the order of the block palette entries. Every time we
+                  // insert a new block, we need to re-sort the block palette entries to keep in sync with the client.
+                  usort($merged, static function(BlockPaletteEntry $a, BlockPaletteEntry $b): int {
+                    return strcmp(hash("fnv164", $a->getName()), hash("fnv164", $b->getName()));
+                  });
+                  $this->cachedBlockPalette[$protocolId] = $merged;
+                }
+				$packet->blockPalette = $this->cachedBlockPalette[$protocolId];
 			} elseif($packet instanceof ResourcePackStackPacket) {
 				$packet->experiments = $this->experiments;
 			}

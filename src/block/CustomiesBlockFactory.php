@@ -26,6 +26,8 @@ use pocketmine\network\mcpe\protocol\types\CacheableNbt;
 use pocketmine\Server;
 use pocketmine\utils\SingletonTrait;
 use pocketmine\world\format\io\GlobalBlockStateHandlers;
+use pocketmine\network\mcpe\cache\StaticPacketCache;
+
 use function array_map;
 use function array_merge;
 use function array_reverse;
@@ -56,9 +58,8 @@ final class CustomiesBlockFactory {
 	public function addWorkerInitHook(string $cachePath): void {
 		$server = Server::getInstance();
 		$blocks = $this->blockFuncs;
-		$blockNetworkIdsAreHashes = BlockPalette::getInstance()->networkIdsAreHashes();
-		$server->getAsyncPool()->addWorkerStartHook(static function (int $worker) use ($cachePath, $server, $blocks, $blockNetworkIdsAreHashes): void {
-			$server->getAsyncPool()->submitTaskToWorker(new AsyncRegisterBlocksTask($cachePath, $blocks, $blockNetworkIdsAreHashes), $worker);
+		$server->getAsyncPool()->addWorkerStartHook(static function (int $worker) use ($cachePath, $server, $blocks): void {
+			$server->getAsyncPool()->submitTaskToWorker(new AsyncRegisterBlocksTask($cachePath, $blocks), $worker);
 		});
 	}
 
@@ -213,11 +214,6 @@ final class CustomiesBlockFactory {
 			if($protocolId < 649){
 				continue;
 			}
-			// 1.20.60 added a new "block_id" field which depends on the order of the block palette entries. Every time we
-			// insert a new block, we need to re-sort the block palette entries to keep in sync with the client.
-			usort($entries, static function(BlockPaletteEntry $a, BlockPaletteEntry $b): int {
-				return strcmp(hash("fnv164", $a->getName()), hash("fnv164", $b->getName()));
-			});
 			foreach($entries as $i => $entry){
 				$root = $entry->getStates()->getRoot()
 					->setTag("vanilla_block_data", CompoundTag::create()

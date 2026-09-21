@@ -14,7 +14,6 @@ use pocketmine\utils\AssumptionFailedError;
 use pocketmine\utils\SingletonTrait;
 use ReflectionProperty;
 use RuntimeException;
-use function array_is_list;
 use function array_keys;
 use function array_merge;
 use function count;
@@ -73,13 +72,6 @@ final class BlockPalette {
 		return $this->customStates;
 	}
 
-	public function networkIdsAreHashes(): bool {
-		foreach($this->states as $states){
-			return !array_is_list($states);
-		}
-		return false;
-	}
-
 	/**
 	 * Inserts the provided state in to the correct position of the palette.
 	 */
@@ -100,7 +92,6 @@ final class BlockPalette {
 	public function sortStates(): void {
 		CustomiesBlockFactory::getInstance()->sort();
 		foreach($this->states as $protocol => $protocolStates){
-			$networkIdsAreHashes = !array_is_list($protocolStates);
 			// To sort the block palette we first have to split the palette up in to groups of states. We only want to sort
 			// using the name of the block, and keeping the order of the existing states.
 			/** @var BlockStateDictionaryEntry[][] $states */
@@ -115,23 +106,18 @@ final class BlockPalette {
 			// As of 1.18.30, blocks are sorted using a fnv164 hash of their names.
 			usort($names, static fn(string $a, string $b) => strcmp(hash("fnv164", $a), hash("fnv164", $b)));
 			$sortedStates = [];
-			$sequentialId = 0;
+			$stateId = 0;
 			$stateDataToStateIdLookup = [];
 			foreach($names as $name){
 				// With the sorted list of names, we can now go back and add all the states for each block in the correct order.
 				foreach($states[$name] as $state){
-					$stateId = $networkIdsAreHashes ? $state->getNetworkIdHash() : $sequentialId;
-					if(isset($sortedStates[$stateId])){
-						$existingState = $sortedStates[$stateId];
-						throw new RuntimeException("Block state network ID collision between {$existingState->getStateName()} and {$state->getStateName()} ($stateId)");
-					}
 					$sortedStates[$stateId] = $state;
 					if(count($states[$name]) === 1){
 						$stateDataToStateIdLookup[$state->getStateName()] = $stateId;
 					}else{
 						$stateDataToStateIdLookup[$state->getStateName()][$state->getRawStateProperties()] = $stateId;
 					}
-					$sequentialId++;
+					$stateId++;
 				}
 			}
 
